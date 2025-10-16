@@ -1,0 +1,1665 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DASHBOARD FENIX</title>
+    <!-- Incluir Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Incluir plugin de DataLabels para mostrar valores DENTRO del pastel -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <!-- Incluir plugin de DataLabels para mostrar valores DENTRO del pastel -->
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    <!-- Configuración para usar la fuente Inter -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+          margin: 0;
+    padding: 0;
+    width: 100vw;
+    height: 100vh;
+            font-family: 'Inter', sans-serif;
+            background-color: #000000; /* Fondo negro */
+            color: #ffffff; /* Texto blanco */
+        }
+        
+      * CONTENEDOR PRINCIPAL QUE OCUPA TODA LA PANTALLA */
+#app {
+    width: 200vw;
+    height: 200vh;
+    background-color: #000000;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    margin: 0;
+}
+    
+      
+        /* Nueva paleta de colores: naranja, negro y blanco */
+        :root {
+            --primary: #f97316;    /* Naranja principal */
+            --primary-dark: #ea580c; /* Naranja oscuro */
+            --primary-light: #fdba74; /* Naranja claro */
+            --background: #000000;  /* Negro */
+            --surface: #111827;    /* Gris oscuro para superficies */
+            --text-primary: #ffffff; /* Texto blanco */
+            --text-secondary: #d1d5db; /* Texto gris claro */
+            --border: #374151;     /* Bordes gris oscuro */
+        }
+        
+        /* Estilo para hacer la tabla responsiva con desplazamiento */
+        .table-container {
+            overflow-x: auto;
+            max-width: 300%;
+            border-radius: 2px;
+            border: 1px solid var(--border);
+            background-color: var(--surface);
+        }
+        
+        /* Estilos específicos para las tablas de ranking */
+        .ranking-table th, .ranking-table td {
+            padding: 12px 16px;
+            text-align: left;
+            color: var(--text-primary);
+            border-color: var(--border);
+        }
+        
+        .ranking-table th {
+            background-color: var(--primary); /* Fondo naranja para headers */
+            color: #000000; /* Texto negro para headers */
+            font-weight: 700;
+        }
+        
+        .ranking-table tbody tr:nth-child(even) {
+            background-color: #1f2937; /* Fondo gris oscuro para filas pares */
+        }
+        
+        .ranking-table tbody tr:nth-child(odd) {
+            background-color: var(--surface); /* Fondo negro para filas impares */
+        }
+        
+        .ranking-table tbody tr:hover {
+            background-color: #1e3a8a; /* Resaltado azul al pasar el mouse */
+        }
+        
+        .ranking-table tbody tr:last-child td {
+            border-bottom-left-radius: 12px;
+            border-bottom-right-radius: 12px;
+        }
+        
+        /* Contenedor principal de la app - fondo oscuro */
+        #app {
+            background-color: var(--surface);
+            color: var(--text-primary);
+        }
+        
+        /* Ajustar colores de títulos y textos */
+        h1, h2, h3, h4, h5, h6 {
+            color: var(--primary); /* Naranja para títulos */
+        }
+        
+        p, span, div {
+            color: var(--text-primary); /* Blanco para texto general */
+        }
+        
+        /* Ajustar cards de resumen para nueva paleta */
+        .bg-red-50 { background-color: #1f2937 !important; border-color: var(--primary) !important; }
+        .bg-indigo-50 { background-color: #1f2937 !important; border-color: var(--primary) !important; }
+        .bg-gray-100 { background-color: #1f2937 !important; border-color: var(--primary) !important; }
+        .bg-emerald-50 { background-color: #1f2937 !important; border-color: var(--primary) !important; }
+        
+        .bg-gray-50 { 
+            background-color: #1f2937 !important;
+            border-color: var(--border) !important; 
+        }
+        
+        /* Ajustar colores de texto en cards */
+        .text-red-700, .text-indigo-700, .text-gray-700, .text-emerald-700 {
+            color: var(--primary) !important; /* Convertir todos a naranja */
+        }
+        
+        .text-red-900, .text-indigo-900, .text-gray-900, .text-emerald-900 {
+            color: var(--text-primary) !important; /* Blanco para números grandes */
+        }
+        
+        /* Ajustar controles de filtro */
+        .bg-gray-50 { background-color: #1f2937 !important; }
+        .border-gray-200 { border-color: var(--border) !important; }
+        
+        select, input {
+            background-color: #000000 !important;
+            color: var(--text-primary) !important;
+            border-color: var(--primary) !important;
+        }
+        
+        select:focus, input:focus {
+            outline: none;
+            ring-color: var(--primary) !important;
+            border-color: var(--primary-light) !important;
+        }
+        
+        /* Botones */
+        button {
+            background-color: var(--primary) !important;
+            color: #000000 !important;
+            font-weight: 600;
+        }
+        
+        button:hover:not(:disabled) {
+            background-color: var(--primary-dark) !important;
+        }
+        
+        button:disabled {
+            background-color: #374151 !important;
+            color: #6b7280 !important;
+        }
+        
+        /* Tabla principal - MEJORADA */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .data-table th {
+            background-color: var(--primary) !important;
+            color: #000000 !important;
+            font-weight: 700;
+            padding: 14px 16px;
+            text-align: left;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            border-bottom: 2px solid var(--primary-dark);
+        }
+        
+        .data-table td {
+            color: var(--text-primary) !important;
+            border-color: var(--border) !important;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .data-table tr:nth-child(even) {
+            background-color: #1f2937 !important;
+        }
+        
+        .data-table tr:nth-child(odd) {
+            background-color: #111827 !important;
+        }
+        
+        .data-table tr:hover {
+            background-color: #1e3a8a !important;
+        }
+        
+        /* Mensajes */
+        .text-gray-500, .text-gray-600 {
+            color: var(--text-secondary) !important;
+        }
+        
+        /* Contenedor flexible para el gráfico y las tablas de ranking */
+        #topAnalyticsWrapper {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        @media (min-width: 1024px) {
+            #topAnalyticsWrapper {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        
+        /* Contenedor para las tablas de ranking de choferes y motivos */
+        #tablesWrapper {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        @media (min-width: 1024px) {
+            #tablesWrapper {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        
+        /* Altura mínima para el canvas del gráfico */
+        .chart-canvas {
+            min-height: 350px;
+        }
+        
+        /* Ajuste de la cuadrícula de tarjetas de resumen */
+        #summaryCards {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+        @media (min-width: 640px) {
+            #summaryCards {
+                grid-template-columns: repeat(4, 1fr);
+                gap: 1.5rem;
+            }
+        }
+        
+        /* Estilo para el medidor de progreso (Gauge Chart) */
+        #gaugeChartContainer {
+            min-height: 350px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        
+        /* Contenedor para la aguja (simulada) y las etiquetas */
+        .gauge-label {
+            position: absolute;
+            top: 70%; 
+            transform: translateY(-50%);
+            text-align: center;
+        }
+
+        .gauge-title-box {
+             margin-top: -30px;
+             text-align: center;
+        }
+        
+        /* Mejoras específicas para la tabla de datos */
+        .table-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: #000000;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+        
+        .status-no {
+            background-color: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+            border: 1px solid #f87171;
+        }
+        
+        .status-yes {
+            background-color: rgba(16, 185, 129, 0.2);
+            color: #34d399;
+            border: 1px solid #34d399;
+        }
+        
+        .priority-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .priority-high {
+            background-color: #ef4444;
+        }
+        
+        .priority-medium {
+            background-color: #f59e0b;
+        }
+        
+        .priority-low {
+            background-color: #10b981;
+        }
+        
+        /* Columnas reorganizadas - nuevo orden visual */
+        .col-fecha {
+            min-width: 110px;
+        }
+        
+        .col-planta {
+            min-width: 120px;
+        }
+        
+        .col-unidad {
+            min-width: 80px;
+        }
+        
+        .col-chofer {
+            min-width: 180px;
+        }
+        
+        .col-estado {
+            min-width: 100px;
+        }
+        
+        .col-motivo {
+            min-width: 200px;
+            max-width: 300px;
+        }
+        
+        .col-retraso {
+            min-width: 100px;
+            text-align: center;
+        }
+        
+        /* Responsividad mejorada */
+        @media (max-width: 768px) {
+            .data-table {
+                font-size: 0.875rem;
+            }
+            
+            .data-table th,
+            .data-table td {
+                padding: 10px 12px;
+            }
+            
+            .col-motivo {
+                max-width: 150px;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+        }
+        
+    </style>
+</head>
+<body class="p-4 sm:p-8 bg-black">
+    <div id="app" class="max-w-6xl mx-auto bg-gray-900 shadow-xl rounded-2xl p-6 sm:p-10 text-blue-500">
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-blue-400 mb-2">
+           DASHBOARD FENIX
+        </h1>
+        <p class="text-lg text-blue-300 mb-6">
+            Datos cargados.
+        </p>
+        
+        <!-- Controles de Filtrado (SIN BÚSQUEDA) -->
+        <div class="mb-8 flex flex-col md:flex-row gap-4 items-end p-4 border border-blue-800 rounded-xl bg-gray-800">
+            
+            <!-- Selector de Mes y Año (AHORA EN TAMAÑO COMPLETO) -->
+            <div class="w-full">
+                <label for="monthFilter" class="block text-sm font-bold text-blue-400 mb-1">FILTRAR POR MES Y AÑO</label>
+                <select id="monthFilter" 
+                        class="w-full px-4 py-3 border border-blue-600 rounded-lg bg-black font-semibold text-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-150"
+                        onchange="filterByMonth()" disabled>
+                    <option value="">Mostrar Todos los Meses</option>
+                </select>
+            </div>
+            
+            <!-- El input de búsqueda de texto ha sido eliminado de aquí -->
+        </div>
+
+        <!-- Resumen de Datos -->
+        <div id="summaryCards" class="mb-8">
+            <!-- Card de Rutas No Atendidas -->
+            <div class="bg-red-50 border border-red-600 rounded-xl p-5 shadow-md">
+                <p class="text-sm font-semibold text-blue-400 uppercase">Rutas No Atendidas (Valor "No")</p>
+                <p id="notAttendedCount" class="text-3xl font-bold text-blue-300 mt-1">0</p>
+                <p class="text-xs text-blue-400 mt-2">Columna analizada: <span id="columnaAnalizada">...</span></p>
+            </div>
+            <!-- Card de Total de Registros -->
+            <div class="bg-indigo-50 border border-indigo-600 rounded-xl p-5 shadow-md">
+                <p class="text-sm font-semibold text-blue-400 uppercase">Total de Registros Cargados</p>
+                <p id="totalRecordsCount" class="text-3xl font-bold text-blue-300 mt-1">0</p>
+            </div>
+            <!-- Card de Registros Mes Anterior -->
+            <div class="bg-gray-100 border border-gray-600 rounded-xl p-5 shadow-md">
+                <p class="text-sm font-semibold text-blue-400 uppercase">Registros No Atendidos (Mes Anterior)</p>
+                <p id="prevMonthCount" class="text-3xl font-bold text-blue-300 mt-1">0</p>
+                <p class="text-xs text-blue-400 mt-2">Identificando por: <span id="dateKeyName">...</span></p>
+            </div>
+            <!-- Card de Registros Mes Actual -->
+            <div class="bg-emerald-50 border border-emerald-600 rounded-xl p-5 shadow-md">
+                <p class="text-sm font-semibold text-blue-400 uppercase">Registros No Atendidos (Mes Actual)</p>
+                <p id="currentMonthCount" class="text-3xl font-bold text-blue-300 mt-1">0</p>
+                <p class="text-xs text-blue-400 mt-2">Base de cálculo: Fecha</p>
+            </div>
+        </div>
+
+        <!-- === NUEVA TABLA: Registros por Mes (SOLO NO ATENDIDOS) === -->
+        <div class="mb-8 p-4 bg-gray-800 rounded-xl shadow-lg border border-blue-800">
+            <h2 class="text-2xl font-semibold text-blue-400 mb-4 border-b border-blue-800 pb-2">
+                Registros por Mes (Solo "No Atendió Ruta")
+            </h2>
+            <div class="table-container">
+                <table id="monthlyRecordsTable" class="min-w-full ranking-table">
+                    <thead>
+                        <tr class="bg-blue-900 text-blue-100 shadow-sm rounded-t-xl">
+                            <th class="font-semibold px-4 py-2 rounded-tl-xl">#</th>
+                            <th class="font-semibold px-4 py-2">Mes y Año</th>
+                            <th class="font-semibold px-4 py-2 text-right">Registros "No Atendió Ruta"</th>
+                            <th class="font-semibold px-4 py-2 text-right rounded-tr-xl">Porcentaje del Total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="monthlyRecordsBody">
+                        <!-- Los datos se llenarán dinámicamente -->
+                    </tbody>
+                </table>
+            </div>
+            <div id="noMonthlyDataMessage" class="text-center py-4 text-blue-400 hidden">
+                No se encontraron registros de "No Atendió Ruta" con fechas válidas.
+            </div>
+        </div>
+        
+        <!-- === Contenedor del Indicador de Progreso === -->
+        <div id="gaugeChartContainerWrapper" class="p-4 mb-8 bg-gray-800 rounded-xl shadow-lg border border-blue-800">
+             <div id="gaugeChartContainer" class="max-w-md mx-auto relative">
+                <h2 class="gauge-title-box text-lg font-semibold text-blue-400 mb-4 border-b border-blue-800 pb-2">
+                    Progreso vs. Meta de Disminución de Rutas No Atendidas (5% de mejora)
+                </h2>
+                <canvas id="gaugeChart" class="w-full"></canvas>
+                <div id="gaugeLabel" class="gauge-label">
+                     <p class="text-xs text-blue-300 font-medium">Meta: <span id="gaugeTargetValue" class="font-bold text-blue-400">0</span></p>
+                     <p class="text-2xl font-extrabold text-blue-300 mt-1"><span id="gaugeCurrentValue">0</span></p>
+                     <p class="text-xs text-blue-300 font-medium mt-1">Registros del Mes Actual</p>
+                </div>
+                <div id="gaugeMessage" class="text-center py-4 text-sm text-blue-400 hidden">
+                    Datos insuficientes para la meta mensual (Mes Anterior y/o Actual sin registros 'No Atendidos').
+                </div>
+            </div>
+        </div>
+
+        <!-- Contenedor Superior: Gráfico de Planta y Tabla de Motivos -->
+        <div id="topAnalyticsWrapper">
+            <!-- 1. Diagrama de Pastel: Distribución por Planta -->
+            <div id="plantChartContainer" class="p-4 bg-gray-800 rounded-xl shadow-lg border border-blue-800 flex justify-center items-center">
+                <canvas id="pieChart" class="max-w-xl w-full chart-canvas"></canvas>
+            </div>
+            
+            <!-- 2. Tabla de Ranking: Principales Motivos de No Atención -->
+            <div id="reasonRankingContainer" class="p-4 bg-gray-800 rounded-xl shadow-lg border border-blue-800">
+                <h2 id="reasonRankingTitle" class="text-lg font-semibold text-blue-400 mb-4 border-b border-blue-800 pb-2">Principales Motivos de Rutas No Atendidas</h2>
+                <table id="reasonRankingTable" class="min-w-full ranking-table">
+                    <thead></thead>
+                    <tbody></tbody>
+                </table>
+                <div id="noReasonDataMessage" class="text-center py-4 text-blue-400 hidden">
+                    No se encontraron datos de motivos/razones.
+                </div>
+            </div>
+        </div>
+        
+        <!-- Contenedor Inferior: Tablas de Ranking de Choferes -->
+        <h2 class="text-2xl font-semibold text-blue-400 mb-4 border-b border-blue-800 pb-2">Análisis de Desempeño por Chofer</h2>
+        <div id="tablesWrapper">
+            <!-- 3. Tabla de Ranking: Top Choferes por Rutas NO Atendidas -->
+            <div id="notAttendedDriversContainer" class="p-4 bg-gray-800 rounded-xl shadow-lg border border-blue-800">
+                <h3 class="text-lg font-semibold text-blue-400 mb-4">Top 5 Choferes con Rutas NO Atendidas</h3>
+                <table id="topDriversTable" class="min-w-full ranking-table">
+                    <thead></thead>
+                    <tbody></tbody>
+                </table>
+                <div id="noDriverDataMessage" class="text-center py-4 text-blue-400 hidden">
+                    No se encontraron datos de choferes o rutas no atendidas.
+                </div>
+            </div>
+
+            <!-- 4. Tabla de Ranking: Top Choferes por Retrasos -->
+            <div id="delayRankingContainer" class="p-4 bg-gray-800 rounded-xl shadow-lg border border-blue-800">
+                <h3 id="delayRankingTitle" class="text-lg font-semibold text-blue-400 mb-4">Top 5 Choferes con más Retrasos</h3>
+                <table id="delayRankingTable" class="min-w-full ranking-table">
+                    <thead></thead>
+                    <tbody></tbody>
+                </table>
+                <div id="noDelayDataMessage" class="text-center py-4 text-blue-400 hidden">
+                    No se encontraron datos de retrasos o no se pudo identificar la columna.
+                </div>
+            </div>
+        </div>
+
+        <!-- Mensaje de Carga y Resumen de Datos -->
+        <div id="loadingMessage" class="mt-4 text-center p-4 text-blue-400 bg-blue-900 rounded-lg shadow">
+            Cargando datos del TSV... por favor espera.
+        </div>
+        <div id="errorMessage" class="hidden mt-4 text-center p-4 text-red-400 bg-red-900 rounded-lg shadow border border-red-800">
+            Hubo un error al cargar o procesar los datos. Por favor, verifica la URL.
+        </div>
+        <div id="dataSummary" class="mt-2 text-sm text-blue-300 font-semibold mb-4"></div>
+
+        <!-- Contenedor de la Tabla Responsiva -->
+        <div class="table-container bg-gray-800 rounded-xl shadow-inner border border-blue-800 mb-4">
+            <table id="dataTable" class="min-w-full data-table">
+                <!-- Los datos se inyectarán aquí -->
+                <thead></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        
+        <!-- Controles de Paginación -->
+        <div id="paginationControls" class="flex justify-between items-center mt-4 hidden">
+            <button id="prevPageBtn" onclick="goToPrevPage()" disabled
+                    class="px-4 py-2 bg-blue-700 text-white font-semibold rounded-lg shadow-md hover:bg-blue-600 transition duration-150 disabled:bg-gray-700 disabled:cursor-not-allowed">
+                Anterior
+            </button>
+            <span id="pageInfo" class="text-blue-300 font-medium">Página 1 de 1</span>
+            <button id="nextPageBtn" onclick="goToNextPage()" disabled
+                    class="px-4 py-2 bg-blue-700 text-white font-semibold rounded-lg shadow-md hover:bg-blue-600 transition duration-150 disabled:bg-gray-700 disabled:cursor-not-allowed">
+                Siguiente
+            </button>
+        </div>
+    </div>
+
+    <!-- Bloque de configuración e imports de Firebase (Requerido por el entorno) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        // Variables globales del entorno
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        
+        let app, db, auth;
+
+        // Inicialización y Autenticación de Firebase (aunque no se use Firestore en este caso, se requiere la inicialización)
+        async function initializeFirebase() {
+            if (firebaseConfig) {
+                try {
+                    app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+                    
+                    if (initialAuthToken) {
+                        await signInWithCustomToken(auth, initialAuthToken);
+                        // console.log("Usuario autenticado con token personalizado.");
+                    } else {
+                        await signInAnonymously(auth);
+                        // console.log("Usuario autenticado anónimamente.");
+                    }
+                } catch (error) {
+                    console.error("Error inicializando o autenticando Firebase:", error);
+                }
+            } else {
+                // console.log("Firebase no inicializado (configuración no disponible).");
+            }
+        }
+
+        initializeFirebase();
+    </script>
+    
+    <!-- Lógica de la Aplicación -->
+    <script>
+        // --- CONSTANTES Y ESTADO ---
+        const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSaEu_RAm-1ZazSK8wyr8UffAPgE1hxPXT_EYPuPrx4whrA_7geSyDSnk-h1b-PlW_A4fU59nwAXdA3/pub?output=tsv';
+        const ROWS_PER_PAGE = 10; // 10 registros por página
+        const MONTH_NAMES = [
+            'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 
+            'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+        ];
+        
+        let originalData = []; // Datos crudos y completos del TSV
+        let currentData = [];  // Datos actualmente filtrados por búsqueda o mes
+        let headers = [];      // Encabezados de columna
+        let chartInstance = null;
+        let gaugeInstance = null; // Instancia para el nuevo Gauge Chart
+        let currentPage = 1;   // Página actual para la paginación
+        let dateKey = null;    // Clave de la columna de fecha (determinada en loadCSVData)
+        
+        // Claves de columnas para análisis (Inicializadas en loadCSVData)
+        let statusKey = null;
+        let plantKey = null;
+        let driverKey = null;
+        let reasonKey = null;
+        let delayKey = null;
+
+        // Variables de conteo mensual (Actualizadas en countRecordsByMonth)
+        let totalRecordsCurrentMonth = 0;
+        let totalRecordsPrevMonth = 0;
+        let notAttendedCurrentMonth = 0; // Conteo de "No Atendió Ruta" en el mes actual
+        let notAttendedPrevMonth = 0;    // Conteo de "No Atendió Ruta" en el mes anterior
+
+
+        // --- ELEMENTOS DEL DOM ---
+        const dataTable = document.getElementById('dataTable');
+        const monthFilter = document.getElementById('monthFilter');
+        const loadingMessage = document.getElementById('loadingMessage');
+        const errorMessage = document.getElementById('errorMessage');
+        const dataSummary = document.getElementById('dataSummary');
+        
+        // Cards de Resumen
+        const notAttendedCountElement = document.getElementById('notAttendedCount');
+        const totalRecordsCountElement = document.getElementById('totalRecordsCount');
+        const columnaAnalizadaElement = document.getElementById('columnaAnalizada');
+        const prevMonthCountElement = document.getElementById('prevMonthCount');
+        const currentMonthCountElement = document.getElementById('currentMonthCount');
+        const dateKeyNameElement = document.getElementById('dateKeyName');
+        
+        // Paginación
+        const prevPageBtn = document.getElementById('prevPageBtn');
+        const nextPageBtn = document.getElementById('nextPageBtn');
+        const pageInfo = document.getElementById('pageInfo');
+        
+        // Referencias para las tablas de Ranking
+        const reasonRankingTable = document.getElementById('reasonRankingTable');
+        const reasonRankingContainer = document.getElementById('reasonRankingContainer');
+        const noReasonDataMessage = document.getElementById('noReasonDataMessage');
+        const reasonRankingTitle = document.getElementById('reasonRankingTitle');
+        
+        const topDriversTable = document.getElementById('topDriversTable');
+        const notAttendedDriversContainer = document.getElementById('notAttendedDriversContainer');
+        const noDriverDataMessage = document.getElementById('noDriverDataMessage');
+
+        const delayRankingTable = document.getElementById('delayRankingTable');
+        const delayRankingContainer = document.getElementById('delayRankingContainer');
+        const noDelayDataMessage = document.getElementById('noDelayDataMessage');
+        const delayRankingTitle = document.getElementById('delayRankingTitle');
+
+        // Contenedores de Gráficos
+        const plantChartContainer = document.getElementById('plantChartContainer');
+        const gaugeChartContainerWrapper = document.getElementById('gaugeChartContainerWrapper');
+        const gaugeTargetValueElement = document.getElementById('gaugeTargetValue');
+        const gaugeCurrentValueElement = document.getElementById('gaugeCurrentValue');
+        const gaugeMessageElement = document.getElementById('gaugeMessage');
+
+        // Nueva tabla de registros por mes
+        const monthlyRecordsTable = document.getElementById('monthlyRecordsTable');
+        const monthlyRecordsBody = document.getElementById('monthlyRecordsBody');
+        const noMonthlyDataMessage = document.getElementById('noMonthlyDataMessage');
+        
+
+        // --- FUNCIONES HELPER ---
+
+        /**
+         * Helper para obtener un nombre de columna legible a partir de la clave sanitizada.
+         */
+        function getDisplayName(key) {
+             if (!key) return 'N/A';
+             let displayName = key.charAt(0).toUpperCase() + key.slice(1);
+             displayName = displayName.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/([A-Z])/g, ' $1').trim();
+             return displayName.replace(/\s+/g, ' ').trim();
+        }
+
+        /**
+         * Intenta convertir una cadena de fecha a un objeto Date, manejando formatos comunes (YYYY-MM-DD o DD/MM/YYYY).
+         * Retorna null si no es válida.
+         * @param {string} dateString - Cadena de fecha del registro.
+         * @returns {Date | null} Objeto Date o null.
+         */
+        function parseDate(dateString) {
+            if (!dateString) return null;
+            
+            // INTENTO 1: Formato DD/MM/YYYY o DD-MM-YYYY (El formato preferido por el usuario)
+            // Busca separadores '/' o '-' y espera 3 partes
+            if ((dateString.includes('/') || dateString.includes('-')) && dateString.split(/[\/\-]/).length === 3) {
+                 const [day, month, year] = dateString.split(/[\/\-]/);
+                 // Importante: Month es 0-indexed en JS Date. Usamos el formato Año, Mes-1, Día.
+                 const date = new Date(year, month - 1, day);
+                 // Verifica si la fecha es válida Y si el año es de 4 dígitos (para evitar 01/01/0001)
+                 if (!isNaN(date) && date.getFullYear().toString().length === 4) return date;
+            }
+
+            // INTENTO 2: Formato estándar (ISO o MM/DD/YYYY) como respaldo
+            let date = new Date(dateString);
+            if (!isNaN(date)) return date;
+
+            return null;
+        }
+
+        // --- NUEVA FUNCIÓN: Generar tabla de registros por mes (SOLO NO ATENDIDOS) ---
+        
+        /**
+         * Genera y muestra la tabla de registros por mes (solo "No Atendió Ruta")
+         */
+        function renderMonthlyRecordsTable(data) {
+            if (!dateKey || !statusKey) {
+                noMonthlyDataMessage.textContent = 'No se pudo identificar la columna de fecha o estado.';
+                noMonthlyDataMessage.classList.remove('hidden');
+                monthlyRecordsTable.classList.add('hidden');
+                return;
+            }
+
+            const monthlyCounts = {};
+            let totalNotAttendedRecords = 0;
+
+            // Contar registros por mes (SOLO los que tienen "No" en la columna de estado)
+            data.forEach(row => {
+                const cellStatus = row[statusKey] ? row[statusKey].trim().toUpperCase() : '';
+                const isNotAttended = cellStatus === 'NO';
+                
+                if (isNotAttended) {
+                    const date = parseDate(row[dateKey]);
+                    if (date) {
+                        const year = date.getFullYear();
+                        const month = date.getMonth(); // 0-11
+                        const monthKey = `${year}-${(month + 1).toString().padStart(2, '0')}`;
+                        
+                        monthlyCounts[monthKey] = (monthlyCounts[monthKey] || 0) + 1;
+                        totalNotAttendedRecords++;
+                    }
+                }
+            });
+
+            // Convertir a array y ordenar por fecha (más reciente primero)
+            const monthlyArray = Object.entries(monthlyCounts)
+                .map(([monthKey, count]) => {
+                    const [year, month] = monthKey.split('-');
+                    const monthName = MONTH_NAMES[parseInt(month) - 1];
+                    return {
+                        monthKey,
+                        displayName: `${monthName} ${year}`,
+                        count,
+                        year: parseInt(year),
+                        month: parseInt(month)
+                    };
+                })
+                .sort((a, b) => {
+                    // Ordenar por año y mes descendente (más reciente primero)
+                    if (a.year !== b.year) return b.year - a.year;
+                    return b.month - a.month;
+                });
+
+            monthlyRecordsBody.innerHTML = '';
+            noMonthlyDataMessage.classList.add('hidden');
+            monthlyRecordsTable.classList.remove('hidden');
+
+            if (monthlyArray.length === 0) {
+                noMonthlyDataMessage.textContent = 'No se encontraron registros de "No Atendió Ruta" con fechas válidas.';
+                noMonthlyDataMessage.classList.remove('hidden');
+                monthlyRecordsTable.classList.add('hidden');
+                return;
+            }
+
+            // Renderizar filas de la tabla
+            monthlyArray.forEach((monthData, index) => {
+                const percentage = totalNotAttendedRecords > 0 ? (monthData.count / totalNotAttendedRecords) * 100 : 0;
+                const rowClass = index % 2 === 0 ? 'bg-gray-800 hover:bg-gray-700' : 'bg-gray-900 hover:bg-gray-700';
+                
+                monthlyRecordsBody.innerHTML += `
+                    <tr class="${rowClass} border-b border-blue-800">
+                        <td class="px-4 py-2 font-bold text-lg text-blue-300">${index + 1}</td>
+                        <td class="px-4 py-2 text-blue-300 font-semibold">${monthData.displayName}</td>
+                        <td class="px-4 py-2 text-right font-bold text-red-400">${monthData.count.toLocaleString()}</td>
+                        <td class="px-4 py-2 text-right text-blue-300 font-semibold">${percentage.toFixed(1)}%</td>
+                    </tr>
+                `;
+            });
+
+            // Agregar fila de total
+            monthlyRecordsBody.innerHTML += `
+                <tr class="bg-blue-900 font-bold text-blue-100 border-t-2 border-blue-700">
+                    <td class="px-4 py-2" colspan="2">TOTAL DE "NO ATENDIÓ RUTA"</td>
+                    <td class="px-4 py-2 text-right text-red-300">${totalNotAttendedRecords.toLocaleString()}</td>
+                    <td class="px-4 py-2 text-right">100%</td>
+                </tr>
+            `;
+        }
+
+        // --- FUNCIONES DE GRÁFICOS Y TABLAS DE RANKING ---
+
+        /**
+         * Genera colores vibrantes multicolores para el gráfico de pastel.
+         */
+        function generateColors(count) {
+            // Colores vibrantes multicolores
+            const vibrantColors = [
+                '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7',
+                '#DDA0DD', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E9',
+                '#F8C471', '#82E0AA', '#F1948A', '#85C1E9', '#D7BDE2',
+                '#F9E79F', '#ABEBC6', '#AED6F1', '#FAD7A0', '#E8DAEF'
+            ];
+            
+            // Si necesitas más colores que los predefinidos, generamos aleatorios
+            if (count <= vibrantColors.length) {
+                return vibrantColors.slice(0, count);
+            }
+            
+            // Para muchos colores, usar el método original pero más vibrantes
+            const colors = [];
+            for (let i = 0; i < count; i++) {
+                const hue = (i * (360 / count)) % 360;
+                colors.push(`hsl(${hue}, 85%, 65%)`); // Aumentar saturación y luminosidad
+            }
+            return colors;
+        }
+
+        /**
+         * Lógica de configuración común para los plugins de Chart.js
+         */
+        function getChartOptions(titleText) {
+            if (typeof ChartDataLabels !== 'undefined') { Chart.register(ChartDataLabels); }
+            return {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: { 
+                        position: 'right', 
+                        labels: { 
+                            font: { family: 'Inter', size: 12 }, 
+                            boxWidth: 20,
+                            color: '#3b82f6' // Color azul para las leyendas
+                        } 
+                    },
+                    title: { 
+                        display: true, 
+                        text: titleText, 
+                        font: { size: 16, family: 'Inter', weight: '600' }, 
+                        color: '#3b82f6' // Color azul para el título
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const value = context.parsed;
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                return `${context.label}: ${value} (${percentage}%)`;
+                            }
+                        }
+                    },
+                    datalabels: {
+                        formatter: (value, context) => {
+                            const total = context.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+                            const percentage = total > 0 ? Math.round((value / total) * 100) : 0;
+                            // Mostrar solo etiquetas relevantes para el pastel normal
+                            return context.chart.config.type === 'pie' && percentage > 3 ? percentage + '%' : '';
+                        },
+                        color: '#fff', 
+                        font: { weight: 'bold', size: 14 },
+                        textShadowBlur: 5,
+                        textShadowColor: 'rgba(0, 0, 0, 0.5)', 
+                    }
+                },
+                layout: { padding: 10 }
+            };
+        }
+        
+        // --- FUNCIÓN PARA EL NUEVO GAUGE CHART ---
+        
+        // Plugin personalizado para dibujar la aguja del indicador
+        const gaugeNeedle = {
+            id: 'gaugeNeedle',
+            afterDatasetDraw(chart, args, options) {
+                const { ctx, chartArea: { width, height }, config } = chart;
+                const rotation = config.options.rotation; // El ángulo de rotación total del gráfico
+                const totalAngle = 180; // El arco total es de 180 grados
+
+                // La posición de la aguja está determinada por la propiedad 'rotation' del dataset
+                // La rotación en Chart.js es en radianes. Convertimos el ángulo de rotación a un ángulo de 0 a 180 grados.
+                // 270 grados es la posición inicial (extremo izquierdo, 0%)
+                // La aguja se mueve en sentido horario, por lo que el ángulo es: 270 + (angulo de aguja)
+                
+                // Calculamos la posición angular de la aguja (en radianes)
+                // Posición inicial: 270 deg (extremo izquierdo)
+                // El avance (progressAngle) ya se calculó en renderNotAttendedGaugeChart y se almacena en `chart.options.rotation`
+                
+                // NOTA: Para un Doughnut, Chart.js usa la rotación para todo el gráfico.
+                // Para que la aguja se mueva, se usa la propiedad 'rotation' del Chart.
+                
+                // En lugar de usar la rotación general, usaremos la posición calculada:
+                const progressAngle = chart.progressAngle; // Ángulo calculado en grados (0 a 180)
+                const needleAngleRad = (270 + progressAngle) * (Math.PI / 180);
+
+                const centerX = chart.getDatasetMeta(0).data[0].x;
+                const centerY = chart.getDatasetMeta(0).data[0].y;
+                const innerRadius = chart.getDatasetMeta(0).data[0].innerRadius;
+                const outerRadius = chart.getDatasetMeta(0).data[0].outerRadius;
+
+                // 1. Dibuja el punto central
+                ctx.save();
+                ctx.fillStyle = '#3b82f6'; // Azul para el pivote
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, 8, 0, 2 * Math.PI); // Pivote más grande
+                ctx.fill();
+
+                // 2. Dibuja la aguja (una línea simple)
+                const needleLength = outerRadius * 0.9;
+                
+                // Coordenadas del extremo de la aguja
+                const tipX = centerX + needleLength * Math.cos(needleAngleRad);
+                const tipY = centerY + needleLength * Math.sin(needleAngleRad);
+                
+                ctx.strokeStyle = '#3b82f6'; // Color azul para la aguja
+                ctx.lineWidth = 4;
+                ctx.lineCap = 'round';
+                
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.lineTo(tipX, tipY);
+                ctx.stroke();
+
+                ctx.restore();
+            }
+        };
+
+        /**
+         * Dibuja el gráfico de indicador de progreso (Gauge Chart) para la meta de NO Atendidas.
+         */
+        function renderNotAttendedGaugeChart() {
+            const ctx = document.getElementById('gaugeChart').getContext('2d');
+            if (gaugeInstance) gaugeInstance.destroy();
+            
+            // La meta es una reducción del 5% del mes anterior (M-1)
+            const targetReduction = 0.05;
+            // El objetivo absoluto de registros NO atendidos para el mes actual
+            const targetValue = Math.max(0, Math.round(notAttendedPrevMonth * (1 - targetReduction))); 
+            
+            // El valor actual de registros NO atendidos en el mes actual
+            const currentValue = notAttendedCurrentMonth; 
+            
+            gaugeCurrentValueElement.textContent = currentValue.toString();
+            gaugeTargetValueElement.textContent = targetValue.toString();
+            
+            const isDataSufficient = notAttendedPrevMonth > 0 && dateKey;
+            gaugeChartContainerWrapper.classList.toggle('hidden', !isDataSufficient);
+            gaugeMessageElement.classList.toggle('hidden', isDataSufficient);
+            
+            if (!isDataSufficient) return;
+
+            // --- Lógica del Movimiento de la Aguja ---
+            const maxRange = notAttendedPrevMonth; // El rango total del indicador va de 0 al máximo del mes anterior
+            let progressRatio; // Relación de avance hacia la meta (0.0 a 1.0)
+            let percentageText;
+            let indicatorColor;
+            
+            // Si el valor actual es menor o igual al objetivo (cumplido: 5% de mejora)
+            if (currentValue <= targetValue) {
+                progressRatio = 1.0; // 100% de la meta alcanzada
+                percentageText = `¡Meta Superada! (${currentValue} vs ${targetValue})`;
+                indicatorColor = '#10B981'; // Esmeralda (Verde)
+            } 
+            // Si el valor actual está entre el objetivo y el máximo del mes anterior (en camino)
+            else if (currentValue < maxRange) {
+                // Cálculo de qué porcentaje del *GAP* entre el objetivo y el máximo del mes anterior se ha recorrido
+                const gap = maxRange - targetValue; // Distancia a mejorar
+                const progressMade = maxRange - currentValue; // Cuánto se ha mejorado desde el peor punto
+                progressRatio = gap > 0 ? (progressMade / gap) * 1.0 : 0.0;
+                percentageText = `${(progressRatio * 100).toFixed(0)}% hacia la meta.`;
+                indicatorColor = '#F59E0B'; // Ámbar (Amarillo)
+            }
+            // Si el valor actual es mayor o igual al máximo del mes anterior (empeorando)
+            else {
+                progressRatio = 0.0; // Por debajo del punto de partida
+                percentageText = 'Necesita Mejorar (Aumento vs M-1)';
+                indicatorColor = '#EF4444'; // Rojo
+            }
+            
+            // Calcular el ángulo de la aguja (0 grados = extremo izquierdo, 180 grados = extremo derecho)
+            // La aguja se mueve 180 grados en total.
+            const progressAngle = Math.min(180, Math.max(0, progressRatio * 180));
+            
+            // Definir los colores para los 4 segmentos de zona de riesgo (fijos)
+            const zoneColors = [
+                '#10B981', // Verde: 0% - 25% del rango (Mejor que la meta)
+                '#FBBF24', // Amarillo: 25% - 50% (Cerca de la meta)
+                '#F97316', // Naranja: 50% - 75% (Riesgo Moderado)
+                '#EF4444'  // Rojo: 75% - 100% (Riesgo Alto)
+            ];
+            
+            // Los 2 valores que componen el Doughnut Chart:
+            // 1. El arco superior de 180 grados (los 4 segmentos de color)
+            // 2. El arco inferior invisible de 180 grados
+            const dataSegments = [100, 100];
+            const backgroundColors = zoneColors.concat(zoneColors).slice(0, 4).concat(['transparent']); // 4 colores + 1 transparente
+
+            gaugeInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Zona 1', 'Zona 2', 'Zona 3', 'Zona 4', 'Invisible'],
+                    datasets: [{
+                        // Usamos 4 segmentos iguales (25 cada uno) para simular los colores de riesgo
+                        data: [25, 25, 25, 25, 100], 
+                        backgroundColor: backgroundColors,
+                        borderWidth: 0,
+                        circumference: 180, // Solo la mitad superior
+                        rotation: 270,      // Rotar para que empiece abajo
+                        hoverOffset: 0,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    cutout: '80%', // Grosor del anillo
+                    rotation: 270, // Fija la rotación del gráfico base
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { enabled: false },
+                        title: { display: false },
+                        datalabels: { display: false } // Deshabilitar datalabels del Chart.js para usar el custom plugin
+                    },
+                    layout: { padding: 10 }
+                },
+                // Almacenamos el ángulo calculado en la instancia del gráfico para que el plugin lo use
+                progressAngle: progressAngle,
+                plugins: [gaugeNeedle] // Registrar el plugin de la aguja
+            });
+        }
+        // --- FIN FUNCIÓN GAUGE CHART ---
+        
+        /**
+         * Dibuja el diagrama de pastel con el conteo de Rutas No Atendidas por Planta.
+         */
+        function renderPlantPieChart(plantCounts, plantDisplayName) {
+            const ctx = document.getElementById('pieChart').getContext('2d');
+            if (chartInstance) chartInstance.destroy();
+
+            const labels = Object.keys(plantCounts);
+            const data = Object.values(plantCounts);
+            const backgroundColors = generateColors(labels.length);
+            const chartTitle = `Distribución de Rutas NO Atendidas por ${plantDisplayName}`;
+
+            chartInstance = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: `Rutas No Atendidas por ${plantDisplayName}`,
+                        data: data,
+                        backgroundColor: backgroundColors,
+                        hoverOffset: 4,
+                        borderWidth: 2,
+                        borderColor: '#ffffff',
+                    }]
+                },
+                options: getChartOptions(chartTitle)
+            });
+
+            plantChartContainer.classList.toggle('hidden', labels.length === 0);
+        }
+
+        /**
+         * Dibuja la tabla de ranking de Motivos de Rutas No Atendidas.
+         */
+        function renderReasonRankingTable(reasonCounts, reasonDisplayName, totalNotAttendedCount) {
+            const sortedReasons = Object.entries(reasonCounts)
+                .map(([name, count]) => ({ name, count }))
+                .filter(r => r.name !== 'Motivo No Especificado' && r.count > 0) 
+                .sort((a, b) => b.count - a.count); 
+
+            const thead = reasonRankingTable.querySelector('thead');
+            const tbody = reasonRankingTable.querySelector('tbody');
+
+            reasonRankingTitle.textContent = `Principales Motivos de Rutas No Atendidas (Columna: ${reasonDisplayName})`;
+            thead.innerHTML = '';
+            tbody.innerHTML = '';
+            noReasonDataMessage.classList.add('hidden');
+            reasonRankingContainer.classList.remove('hidden');
+
+            if (sortedReasons.length === 0 || totalNotAttendedCount === 0) {
+                noReasonDataMessage.textContent = 'No se encontraron registros de motivos válidos para rutas no atendidas.';
+                noReasonDataMessage.classList.remove('hidden');
+                reasonRankingContainer.classList.add('hidden'); 
+                return;
+            }
+
+            thead.innerHTML = `
+                <tr class="bg-blue-900 text-blue-100 shadow-sm rounded-t-xl">
+                    <th class="font-semibold px-4 py-2 rounded-tl-xl">#</th>
+                    <th class="font-semibold px-4 py-2">${reasonDisplayName}</th>
+                    <th class="font-semibold px-4 py-2 text-right">Conteo</th>
+                    <th class="font-semibold px-4 py-2 text-right rounded-tr-xl">% del Total No Atendido</th>
+                </tr>
+            `;
+
+            const reasonsToDisplay = sortedReasons.slice(0, 5);
+            reasonsToDisplay.forEach((reason, index) => {
+                const percentage = (reason.count / totalNotAttendedCount) * 100;
+                const rowClass = index % 2 === 0 ? 'bg-gray-800 hover:bg-gray-700' : 'bg-gray-900 hover:bg-gray-700';
+                
+                tbody.innerHTML += `
+                    <tr class="${rowClass} border-b border-blue-800">
+                        <td class="px-4 py-2 font-bold text-lg text-blue-300">${index + 1}</td>
+                        <td class="px-4 py-2 text-blue-300">${reason.name}</td>
+                        <td class="px-4 py-2 text-right font-bold text-blue-300">${reason.count}</td>
+                        <td class="px-4 py-2 text-right text-blue-400 font-extrabold">${percentage.toFixed(1)}%</td>
+                    </tr>
+                `;
+            });
+            
+            if (sortedReasons.length > 5) {
+                const otherReasons = sortedReasons.slice(5);
+                const otherCount = otherReasons.reduce((sum, item) => sum + item.count, 0);
+                const otherPercentage = (otherCount / totalNotAttendedCount) * 100;
+
+                tbody.innerHTML += `
+                    <tr class="bg-blue-800 font-semibold text-blue-300 border-t-2 border-blue-700">
+                        <td class="px-4 py-2" colspan="2">Otros motivos (${otherReasons.length} categorías)</td>
+                        <td class="px-4 py-2 text-right">${otherCount}</td>
+                        <td class="px-4 py-2 text-right">${otherPercentage.toFixed(1)}%</td>
+                    </tr>
+                `;
+            }
+        }
+
+        /**
+         * Dibuja la tabla del Top 5 de Choferes con más Rutas No Atendidas.
+         */
+        function renderTopDriversTable(driverCounts, driverDisplayName) {
+            const sortedDrivers = Object.entries(driverCounts)
+                .map(([name, count]) => ({ name, count }))
+                .filter(d => d.name !== 'Sin Nombre') 
+                .sort((a, b) => b.count - a.count); 
+
+            const top5Drivers = sortedDrivers.slice(0, 5);
+            
+            const thead = topDriversTable.querySelector('thead');
+            const tbody = topDriversTable.querySelector('tbody');
+
+            thead.innerHTML = '';
+            tbody.innerHTML = '';
+            noDriverDataMessage.classList.add('hidden');
+            notAttendedDriversContainer.classList.remove('hidden');
+
+            if (top5Drivers.length === 0) {
+                noDriverDataMessage.textContent = 'No se encontraron registros de "No Atendió Ruta" con un chofer identificado.';
+                noDriverDataMessage.classList.remove('hidden');
+                notAttendedDriversContainer.classList.add('hidden'); 
+                return;
+            }
+
+            thead.innerHTML = `
+                <tr class="bg-blue-900 text-blue-100 shadow-sm rounded-t-xl">
+                    <th class="font-semibold px-4 py-2 rounded-tl-xl">#</th>
+                    <th class="font-semibold px-4 py-2">${driverDisplayName}</th>
+                    <th class="font-semibold px-4 py-2 rounded-tr-xl">Rutas No Atendidas</th>
+                </tr>
+            `;
+
+            top5Drivers.forEach((driver, index) => {
+                const rowClass = index % 2 === 0 ? 'bg-gray-800 hover:bg-gray-700' : 'bg-gray-900 hover:bg-gray-700';
+                tbody.innerHTML += `
+                    <tr class="${rowClass} border-b border-blue-800">
+                        <td class="px-4 py-2 font-bold text-lg text-blue-300">${index + 1}</td>
+                        <td class="px-4 py-2 text-blue-300">${driver.name}</td>
+                        <td class="px-4 py-2 text-blue-400 font-bold">${driver.count}</td>
+                    </tr>
+                `;
+            });
+        }
+        
+        /**
+         * Dibuja la tabla del Top 5 de Choferes con más Retrasos.
+         */
+        function renderDelayRankingTable(delayCounts, driverDisplayName, delayDisplayName) {
+            const sortedDrivers = Object.entries(delayCounts)
+                .map(([name, count]) => ({ name, count }))
+                .filter(d => d.name !== 'Sin Nombre' && d.count > 0) 
+                .sort((a, b) => b.count - a.count); 
+
+            const top5Drivers = sortedDrivers.slice(0, 5);
+            
+            const thead = delayRankingTable.querySelector('thead');
+            const tbody = delayRankingTable.querySelector('tbody');
+
+            delayRankingTitle.textContent = `Top 5 Choferes con más Retrasos (Columna: ${delayDisplayName})`;
+            thead.innerHTML = '';
+            tbody.innerHTML = '';
+            noDelayDataMessage.classList.add('hidden');
+            delayRankingContainer.classList.remove('hidden');
+
+            if (top5Drivers.length === 0) {
+                noDelayDataMessage.textContent = 'No se encontraron datos de retrasos válidos.';
+                noDelayDataMessage.classList.remove('hidden');
+                delayRankingContainer.classList.add('hidden'); 
+                return;
+            }
+
+            thead.innerHTML = `
+                <tr class="bg-blue-900 text-blue-100 shadow-sm rounded-t-xl">
+                    <th class="font-semibold px-4 py-2 rounded-tl-xl">#</th>
+                    <th class="font-semibold px-4 py-2">${driverDisplayName}</th>
+                    <th class="font-semibold px-4 py-2 rounded-tr-xl">Total de Retrasos</th>
+                </tr>
+            `;
+
+            top5Drivers.forEach((driver, index) => {
+                const rowClass = index % 2 === 0 ? 'bg-gray-800 hover:bg-gray-700' : 'bg-gray-900 hover:bg-gray-700';
+                tbody.innerHTML += `
+                    <tr class="${rowClass} border-b border-blue-800">
+                        <td class="px-4 py-2 font-bold text-lg text-blue-300">${index + 1}</td>
+                        <td class="px-4 py-2 text-blue-300">${driver.name}</td>
+                        <td class="px-4 py-2 text-blue-400 font-bold">${driver.count}</td>
+                    </tr>
+                `;
+            });
+        }
+        
+        // --- LÓGICA DE CARGA Y PROCESAMIENTO ---
+
+        /**
+         * Parsea el texto delimitado (TSV) en un array de objetos.
+         */
+        function parseCSV(tsvText) {
+            const DELIMITER = '\t';
+            const lines = tsvText.trim().split('\n');
+            if (lines.length === 0) return { data: [], skippedLines: 0 };
+
+            const rawHeaders = lines[0].split(DELIMITER).map(h => h.trim().replace(/"/g, ''));
+            headers = rawHeaders.map(h => h.toLowerCase().replace(/[^a-z0-9]+/g, ''));
+            const expectedColumns = headers.length;
+            
+            const data = [];
+            let skippedLines = 0;
+            
+            for (let i = 1; i < lines.length; i++) {
+                const currentLine = lines[i].trim();
+                if (!currentLine) continue;
+
+                let values = currentLine.split(DELIMITER);
+                let isLineValid = true;
+
+                if (values.length < expectedColumns) {
+                    const missing = expectedColumns - values.length;
+                    for (let j = 0; j < missing; j++) { values.push(''); }
+                } else if (values.length > expectedColumns) {
+                    console.warn(`[Línea ${i + 1} Omitida] Más columnas de las esperadas.`);
+                    skippedLines++;
+                    isLineValid = false;
+                }
+
+                if (isLineValid) {
+                    const row = {};
+                    values.forEach((val, index) => {
+                        const cleanVal = val.trim().replace(/"/g, '');
+                        row[headers[index]] = cleanVal;
+                    });
+                    data.push(row);
+                }
+            }
+
+            return { data, skippedLines };
+        }
+        
+        // --- LÓGICA DE ANÁLISIS (NUEVA FUNCIÓN) ---
+        
+        /**
+         * Recalcula y renderiza todos los elementos de análisis (gráficos y rankings)
+         * utilizando el conjunto de datos proporcionado.
+         * @param {Array} data - El conjunto de datos (ya filtrado) a analizar.
+         */
+        function recalculateAnalytics(data) {
+            let totalNotAttendedCount = 0;
+            let totalRecordsCount = data.length;
+            let plantCounts = {};
+            let notAttendedDriverCounts = {}; 
+            let reasonCounts = {}; 
+            let delayCounts = {}; 
+
+            if (totalRecordsCount > 0) {
+                data.forEach(row => {
+                    // Si no se pudo determinar la clave, se omite el análisis
+                    if (!statusKey) return; 
+                    
+                    const cellStatus = row[statusKey] ? row[statusKey].trim().toUpperCase() : '';
+                    const currentDriver = driverKey && row[driverKey] ? row[driverKey].trim() : 'Sin Nombre';
+
+                    // 1. Conteo de Rutas No Atendidas
+                    if (cellStatus === 'NO') {
+                        totalNotAttendedCount++;
+                        
+                        if (plantKey) {
+                            const currentPlant = row[plantKey] ? row[plantKey].trim() : 'Sin Especificar';
+                            plantCounts[currentPlant] = (plantCounts[currentPlant] || 0) + 1;
+                        }
+
+                        if (driverKey) {
+                            notAttendedDriverCounts[currentDriver] = (notAttendedDriverCounts[currentDriver] || 0) + 1;
+                        }
+
+                        if (reasonKey) {
+                             const currentReason = row[reasonKey] && row[reasonKey].trim() !== '' ? row[reasonKey].trim() : 'Motivo No Especificado';
+                             reasonCounts[currentReason] = (reasonCounts[currentReason] || 0) + 1;
+                        }
+                    }
+
+                    // 2. Conteo de Retrasos
+                    if (driverKey && delayKey && row[delayKey] && row[delayKey].trim() !== '') {
+                        const delayValue = parseFloat(row[delayKey]);
+                        if (!isNaN(delayValue) && delayValue > 0) {
+                            delayCounts[currentDriver] = (delayCounts[currentDriver] || 0) + 1;
+                        } else if (row[delayKey].trim().toLowerCase() === 'si') {
+                            delayCounts[currentDriver] = (delayCounts[currentDriver] || 0) + 1;
+                        }
+                    }
+                });
+            }
+
+            // Actualizar los cards de resumen (solo Rutas No Atendidas y Registros Totales del conjunto filtrado)
+            notAttendedCountElement.textContent = totalNotAttendedCount.toString();
+            totalRecordsCountElement.textContent = totalRecordsCount.toString();
+            columnaAnalizadaElement.textContent = statusKey ? getDisplayName(statusKey) : 'N/A';
+            
+            // Renderizar gráficos y rankings
+            const plantDisplayName = getDisplayName(plantKey);
+            const driverDisplayName = getDisplayName(driverKey);
+            const reasonDisplayName = getDisplayName(reasonKey);
+            const delayDisplayName = getDisplayName(delayKey);
+            
+            // Gráfico de Pastel
+            if (plantKey) { renderPlantPieChart(plantCounts, plantDisplayName); } else { plantChartContainer.classList.add('hidden'); }
+            
+            // Ranking de Motivos
+            if (reasonKey) { renderReasonRankingTable(reasonCounts, reasonDisplayName, totalNotAttendedCount); } else { reasonRankingContainer.classList.add('hidden'); }
+            
+            // Ranking de Choferes NO Atendidas
+            if (driverKey) { renderTopDriversTable(notAttendedDriverCounts, driverDisplayName); } else { notAttendedDriversContainer.classList.add('hidden'); }
+            
+            // Ranking de Retrasos
+            if (driverKey && delayKey) { renderDelayRankingTable(delayCounts, driverDisplayName, delayDisplayName); } else { delayRankingContainer.classList.add('hidden'); }
+            
+            // NUEVO: Renderizar tabla de registros por mes (SOLO NO ATENDIDOS)
+            renderMonthlyRecordsTable(data);
+            
+            // Ocultar los conteos de mes actual/anterior si estamos filtrando por un mes específico
+            const isMonthFiltering = !!monthFilter.value;
+            prevMonthCountElement.closest('.bg-gray-100').classList.toggle('hidden', isMonthFiltering);
+            currentMonthCountElement.closest('.bg-emerald-50').classList.toggle('hidden', isMonthFiltering);
+            
+            // El gauge chart siempre debe usar los contadores globales no filtrados.
+            gaugeChartContainerWrapper.classList.toggle('hidden', isMonthFiltering);
+
+
+            // Si NO estamos filtrando por mes, actualizamos los contadores de mes actual vs anterior
+            if (!isMonthFiltering) {
+                // Notar: countRecordsByMonth SIEMPRE usa originalData para comparar con el mes actual
+                countRecordsByMonth(originalData); 
+            } else {
+                 // Si estamos filtrando, el "Total de Registros Cargados" es el total para ese mes
+                 totalRecordsCountElement.textContent = totalRecordsCount.toString();
+            }
+            
+            // Renderizar el nuevo Gauge Chart (Depende de los contadores notAttendedPrevMonth y notAttendedCurrentMonth)
+            renderNotAttendedGaugeChart();
+        }
+
+
+        // --- LÓGICA DE FILTRADO Y PAGINACIÓN ---
+
+        /**
+         * Aplica el filtro de mes a los datos originales.
+         */
+        function applyFilters() {
+            let filteredData = originalData;
+            
+            const selectedMonthYear = monthFilter.value;
+            // La búsqueda de texto ha sido ELIMINADA.
+
+            // 1. Filtrado por Mes y Año
+            if (selectedMonthYear && dateKey) {
+                const [targetYear, targetMonth] = selectedMonthYear.split('-'); // targetMonth es 0-index + 1
+                const tYear = parseInt(targetYear);
+                const tMonth = parseInt(targetMonth) - 1; // 0-indexed month
+
+                filteredData = filteredData.filter(row => {
+                    const date = parseDate(row[dateKey]);
+                    if (date) {
+                        return date.getFullYear() === tYear && date.getMonth() === tMonth;
+                    }
+                    return false; // Excluir registros sin fecha válida
+                });
+            }
+            
+            // El paso 2 (filtrado por búsqueda) ha sido ELIMINADO.
+
+            currentData = filteredData;
+            currentPage = 1; // Resetear la página al aplicar cualquier filtro
+            
+            // 3. RECALCULAR LOS ANÁLISIS CON LOS DATOS FILTRADOS
+            recalculateAnalytics(currentData);
+            
+            // 4. Renderizar la tabla con los datos filtrados
+            renderTable(currentData, originalData.length);
+        }
+
+        /**
+         * Llama a applyFilters() cuando se cambia el selector de mes.
+         */
+        window.filterByMonth = function() {
+             applyFilters();
+        }
+
+        /**
+         * Dibuja la tabla con los datos paginados.
+         */
+        function renderTable(dataToRender, totalOriginalDataCount) {
+            const thead = dataTable.querySelector('thead');
+            const tbody = dataTable.querySelector('tbody');
+            
+            const totalPages = Math.ceil(dataToRender.length / ROWS_PER_PAGE);
+
+            const startIndex = (currentPage - 1) * ROWS_PER_PAGE;
+            const endIndex = startIndex + ROWS_PER_PAGE;
+            const paginatedData = dataToRender.slice(startIndex, endIndex);
+
+            thead.innerHTML = '';
+            tbody.innerHTML = '';
+
+            let totalDisplayed = dataToRender.length;
+            
+            if (headers.length === 0 || paginatedData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="${headers.length || 1}" class="text-center py-8 text-blue-400">No hay datos para mostrar con los filtros aplicados.</td></tr>`;
+                
+                let summaryBase = dataSummary.textContent.split('Mostrando')[0];
+                dataSummary.textContent = summaryBase + `Mostrando **${totalDisplayed}** registros que cumplen el filtro (Página: 0 registros).`;
+                
+                prevPageBtn.disabled = true;
+                nextPageBtn.disabled = true;
+                pageInfo.textContent = 'Página 0 de 0';
+                return;
+            }
+
+            // 1. Renderizar Encabezados
+            let headerRow = '<tr class="bg-blue-900 text-blue-100 shadow-md">';
+            const displayHeaders = Object.keys(paginatedData[0]); 
+            
+            displayHeaders.forEach((key) => {
+                 headerRow += `<th class="font-semibold">${getDisplayName(key)}</div>`;
+            });
+            headerRow += '</tr>';
+            thead.innerHTML = headerRow;
+
+            // 2. Renderizar Filas de Datos
+            paginatedData.forEach((row, rowIndex) => {
+                const rowClass = rowIndex % 2 === 0 ? 'bg-gray-800 hover:bg-gray-700 transition duration-100' : 'bg-gray-900 hover:bg-gray-700 transition duration-100';
+                let dataRow = `<tr class="${rowClass}">`;
+                
+                Object.values(row).forEach(value => {
+                    dataRow += `<td class="text-blue-300 text-sm">${value}</td>`;
+                });
+                
+                dataRow += '</tr>';
+                tbody.innerHTML += dataRow;
+            });
+
+            // 3. Actualizar Paginación
+            pageInfo.textContent = `Página ${currentPage} de ${totalPages}`;
+            prevPageBtn.disabled = currentPage === 1;
+            nextPageBtn.disabled = currentPage === totalPages || totalPages === 0;
+
+            // 4. Actualizar resumen de datos
+            let summaryBase = dataSummary.textContent.split('Mostrando')[0];
+            dataSummary.textContent = summaryBase + 
+                                     `Mostrando **${totalDisplayed}** registros que cumplen el filtro (Página: ${paginatedData.length} registros).`;
+        }
+        
+        /**
+         * Cambia a la página anterior.
+         */
+        window.goToPrevPage = function() {
+            if (currentPage > 1) {
+                currentPage--;
+                renderTable(currentData, originalData.length);
+            }
+        }
+        
+        /**
+         * Cambia a la página siguiente.
+         */
+        window.goToNextPage = function() {
+            const totalPages = Math.ceil(currentData.length / ROWS_PER_PAGE);
+            if (currentPage < totalPages) {
+                currentPage++;
+                renderTable(currentData, originalData.length);
+            }
+        }
+
+        // --- FUNCIONES DE ANÁLISIS MENSUAL ---
+
+        /**
+         * Realiza el conteo de registros por Mes Actual y Mes Anterior (usando el total original).
+         */
+        function countRecordsByMonth(data) {
+            notAttendedPrevMonth = 0;
+            notAttendedCurrentMonth = 0;
+            
+            if (!dateKey || !statusKey) {
+                prevMonthCountElement.textContent = 'N/A';
+                currentMonthCountElement.textContent = 'N/A';
+                dateKeyNameElement.textContent = 'Columna no encontrada';
+                gaugeChartContainerWrapper.classList.add('hidden');
+                return;
+            }
+
+            const today = new Date();
+            const currentYear = today.getFullYear();
+            const currentMonth = today.getMonth(); // 0-11
+
+            let prevMonth = currentMonth === 0 ? 11 : currentMonth - 1;
+            let prevYear = currentMonth === 0 ? currentYear - 1 : currentYear;
+
+            data.forEach(row => {
+                const date = parseDate(row[dateKey]);
+                const cellStatus = row[statusKey] ? row[statusKey].trim().toUpperCase() : '';
+                const isNotAttended = cellStatus === 'NO';
+                
+                if (date) {
+                    const recordYear = date.getFullYear();
+                    const recordMonth = date.getMonth(); 
+
+                    if (recordYear === currentYear && recordMonth === currentMonth) {
+                        if (isNotAttended) notAttendedCurrentMonth++;
+                    }
+                    
+                    if (recordYear === prevYear && recordMonth === prevMonth) {
+                        if (isNotAttended) notAttendedPrevMonth++;
+                    }
+                }
+            });
+
+            prevMonthCountElement.textContent = notAttendedPrevMonth.toString();
+            currentMonthCountElement.textContent = notAttendedCurrentMonth.toString();
+            dateKeyNameElement.textContent = getDisplayName(dateKey);
+            
+            // Actualizar el Gauge Chart después de actualizar los contadores
+            renderNotAttendedGaugeChart();
+        }
+
+        /**
+         * Inicializa el selector de mes con todos los meses y años únicos presentes en los datos.
+         */
+        function initializeMonthFilter(data) {
+            monthFilter.disabled = true;
+            if (!dateKey) return;
+            
+            const monthSet = new Set(); // Usaremos Set para almacenar 'YYYY-MM' únicos
+            
+            data.forEach(row => {
+                const date = parseDate(row[dateKey]);
+                if (date) {
+                    const year = date.getFullYear();
+                    const month = date.getMonth(); // 0-11
+                    const monthKey = `${year}-${(month + 1).toString().padStart(2, '0')}`;
+                    monthSet.add(monthKey);
+                }
+            });
+
+            const sortedMonths = Array.from(monthSet).sort((a, b) => {
+                // Ordenar de manera descendente (el más reciente primero)
+                return b.localeCompare(a); 
+            });
+
+            monthFilter.innerHTML = '<option value="">Mostrar Todos los Meses</option>';
+            sortedMonths.forEach(key => {
+                const [year, month] = key.split('-');
+                const monthName = MONTH_NAMES[parseInt(month) - 1];
+                const optionText = `${monthName} ${year}`;
+                
+                monthFilter.innerHTML += `<option value="${key}">${optionText}</option>`;
+            });
+
+            monthFilter.disabled = sortedMonths.length === 0;
+        }
+
+        /**
+         * Llama los datos del CSV/TSV e inicializa las claves de columna.
+         */
+        async function loadCSVData() {
+            loadingMessage.classList.remove('hidden');
+            errorMessage.classList.add('hidden');
+            monthFilter.disabled = true;
+            dataSummary.textContent = '';
+            dataSummary.classList.remove('text-red-600', 'font-bold');
+            document.getElementById('paginationControls').classList.add('hidden');
+            
+            try {
+                const response = await fetch(CSV_URL);
+                if (!response.ok) {
+                    throw new Error(`Error al cargar el TSV: ${response.status} ${response.statusText}`);
+                }
+
+                const csvText = await response.text();
+                
+                const { data: parsedData, skippedLines } = parseCSV(csvText);
+                originalData = parsedData;
+                currentData = parsedData; 
+
+                // === DEFINICIÓN DE CLAVES IMPORTANTES ===
+                const TARGET_STATUS_KEY = 'seatendioruta';
+                statusKey = headers.find(h => h === TARGET_STATUS_KEY) || headers[0]; 
+                
+                let tempPlantKey = headers.find(h => h.includes('planta') || h.includes('sucursal'));
+                plantKey = tempPlantKey || headers[1] || headers[0]; 
+                
+                const TARGET_DRIVER_KEYS = ['chofer', 'conductor', 'driver', 'operador', 'nombre', 'empleado'];
+                driverKey = headers.find(h => TARGET_DRIVER_KEYS.some(target => h.includes(target)));
+
+                const TARGET_REASON_KEYS = ['motivo', 'razon', 'justificacion', 'causa', 'comentario', 'detalle', 'motivonoatendioruta'];
+                reasonKey = headers.find(h => TARGET_REASON_KEYS.some(target => h.includes(target)));
+                
+                const TARGET_DELAY_KEYS = ['retraso', 'demora', 'minutosretraso', 'minutosdemora'];
+                delayKey = headers.find(h => TARGET_DELAY_KEYS.some(target => h.includes(target)));
+                
+                const TARGET_DATE_KEYS = ['fecha', 'date', 'fecharegistro', 'diadesalida'];
+                dateKey = headers.find(h => TARGET_DATE_KEYS.some(target => h.includes(target))); // Establecer la variable global
+
+                // === LÓGICA DE VISUALIZACIÓN INICIAL ===
+                
+                // 1. Inicializar el filtro de mes
+                initializeMonthFilter(originalData);
+                
+                // 2. Obtener los contadores de Mes Actual vs Anterior (usando originalData)
+                countRecordsByMonth(originalData); 
+                
+                // 3. Ejecutar análisis inicial y renderizar tabla (usando originalData)
+                recalculateAnalytics(originalData);
+
+                if (originalData.length === 0 && headers.length === 0) {
+                    loadingMessage.textContent = '¡Carga completa! El archivo está vacío.';
+                } else {
+                    currentPage = 1; 
+                    renderTable(currentData, originalData.length);
+                    document.getElementById('paginationControls').classList.remove('hidden');
+
+                    let summaryText = `Mostrando **${originalData.length}** registros totales.`;
+                    
+                    if (skippedLines > 0) {
+                        summaryText = `⚠️ ATENCIÓN: Se cargaron ${originalData.length} registros. Se **omitieron ${skippedLines} líneas** con formato incorrecto. ${summaryText}`;
+                        dataSummary.classList.add('text-red-400', 'font-bold');
+                    } else {
+                        dataSummary.classList.remove('text-red-400', 'font-bold');
+                    }
+                    
+                    dataSummary.textContent = summaryText;
+
+                    loadingMessage.classList.add('hidden');
+                }
+
+            } catch (error) {
+                console.error("Fallo catastrófico al cargar o procesar el TSV:", error);
+                errorMessage.classList.remove('hidden');
+                loadingMessage.classList.add('hidden');
+                monthFilter.disabled = true;
+            }
+        }
+
+        // Iniciar la carga de datos al cargar la ventana
+        window.onload = loadCSVData;
+    </script>
+</body>
+</html>
